@@ -15,7 +15,10 @@ constexpr std::array<PieceType, 8> kBackRankOrder{
     PieceType::Rook, PieceType::Knight, PieceType::Bishop, PieceType::Queen,
     PieceType::King, PieceType::Bishop, PieceType::Knight, PieceType::Rook};
 
-Board::Board() {}
+Board::Board() {
+  initializeSquares();
+  reset();
+}
 
 void Board::initializeSquares() {
   for (uint8_t file = 0; file < 8; ++file) {
@@ -126,15 +129,104 @@ bool Board::isInCheck(Color::Value color) const {
   return isSquareAttacked(position.value(), color);
 }
 
-bool Board::applyMoveUnchecked(const Move &move, MoveEntry &record) {
+bool Board::applyMoveUnchecked(const Move &move, MoveEntry &entry) {
+  if (not move.from.isValid() or not move.to.isValid())
+    return false;
 
-  return false;
+  std::unique_ptr<Piece> moving = removePiece(move.from);
+
+  if (moving == nullptr)
+    return false;
+
+  entry = MoveEntry{.move = move, .previousEnPassant = enPassantTarget};
+
+  if (move.flag == MoveFlag::EnPassant) {
+    Position capturedPosition{move.to.file, move.from.rank};
+    entry.capturedSquare = move.to;
+    entry.capturedPiece = removePiece(capturedPosition);
+  } else if (not isEmpty(move.to)) {
+    entry.capturedSquare = move.to;
+    entry.capturedPiece = removePiece(move.to);
+  }
+
+  if (move.flag == MoveFlag::DoublePawnPush) {
+    enPassantTarget =
+        Position{move.from.file,
+                 static_cast<uint8_t>((move.from.rank + move.to.rank) / 2)};
+  } else
+    enPassantTarget.reset();
+
+  if (move.flag == MoveFlag::CastleKingSide) {
+    const uint8_t rank = move.from.rank;
+    std::unique_ptr<Piece> rook = removePiece(Position{7, rank});
+    if (rook != nullptr) {
+      rook->recordMove();
+      placePiece(Position{5, rank}, std::move(rook));
+    }
+  } else if (move.flag == MoveFlag::CastleQueenside) {
+    const uint8_t rank = move.from.rank;
+    std::unique_ptr<Piece> rook = removePiece(Position{7, rank});
+    if (rook != nullptr) {
+      rook->recordMove();
+      placePiece(Position{3, rank}, std::move(rook));
+    }
+  }
+
+  if (move.flag == MoveFlag::Promotion) {
+    const PieceType promotionType = move.promotion.value_or(PieceType::Queen);
+    const Color::Value pieceColor = moving->getColor();
+    moving->recordMove();
+    entry.unpromotedPawn = std::move(moving);
+
+    std::unique_ptr<Piece> promoted = Piece::create(promotionType, pieceColor);
+    promoted->recordMove();
+    placePiece(move.to, std::move(promoted));
+  } else {
+    moving->recordMove();
+    placePiece(move.to, std::move(moving));
+  }
+
+  return true;
 };
 
 bool Board::undoMoveUnchecked(MoveEntry &record) { return false; }
 
 std::string Board::positionKey(Color::Value color) const {
-  return std::string();
+  std::string key;
+  key.reserve(80);
+
+  for (uint8_t rank = 7; rank >= 0; --rank) {
+    uint8_t emptyRun = 0;
+    for (uint8_t file = 0; file < 8; ++file) {
+      const Piece *piece = pieceAt(Position{file, rank});
+      if (piece == nullptr)
+        ++emptyRun;
+      else {
+        if (emptyRun > 0) {
+          key.push_back(static_cast<char>('0' + emptyRun));
+          emptyRun = 0;
+        }
+
+        char letter = piece->algebraicLetter();
+        if (piece->getColor() == Color::Value::Black)
+          letter = static_cast<char>(letter - 'A' + 'a');
+
+        key.push_back(letter);
+      }
+
+      if (emptyRun > 0)
+        key.push_back(static_cast<char>('0' + emptyRun));
+
+      if (rank > 0)
+        key.push_back('/');
+    }
+  }
+
+  key.push_back(' ');
+  key.push_back(color == Color::Value::White ? 'w' : 'b');
+  key.push_back(' ');
+
+  return key;
 }
 
 bool Board::isInsufficientMaterial() const { return false; }

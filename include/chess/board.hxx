@@ -12,10 +12,10 @@
 
 struct MoveEntry {
   Move move{};
-  std::unique_ptr<Piece> capturedPiece{};
-  std::unique_ptr<Square> capturedSquare{};
-  std::unique_ptr<Piece> unpromotedPawn{};
-  std::optional<Position> previousEnPassant{};
+  std::unique_ptr<Piece> capturedPiece;
+  std::optional<Position> capturedSquare;
+  std::unique_ptr<Piece> unpromotedPawn;
+  std::optional<Position> previousEnPassant;
 
   uint16_t previousHalfMoveClock = 0;
 };

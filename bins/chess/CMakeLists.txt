@@ -10,6 +10,18 @@ target_sources(ChessLibrary
 
     src/ui/ui_manager.cxx
     src/ui/draw_piece.cxx
+
+    src/board.cxx
+    src/game.cxx 
+    src/piece.cxx 
+    src/square.cxx
+   
+   src/pieces/bishop.cxx 
+   src/pieces/king.cxx 
+   src/pieces/knight.cxx 
+   src/pieces/pawn.cxx 
+   src/pieces/queen.cxx 
+   src/pieces/rook.cxx 
 )
 
 target_compile_definitions(ChessLibrary
