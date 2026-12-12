@@ -27,8 +27,8 @@ public:
   void emit(const T &event) const noexcept;
 
   void clear() noexcept;
-  bool removeListener(std::function<void(T)> &listener);
-  [[nodiscard]] ListenerId addListener(std::function<void(T)> &listener);
+  bool removeListener(ListenerId id);
+  [[nodiscard]] ListenerId addListener(Listener listener);
 
   [[nodiscard]] size_t count() const;
 };

@@ -8,8 +8,10 @@
 Square::Square(Position position, Color::Value color) noexcept
     : position(position), color(color) {}
 
-void Square::setPiece(std::unique_ptr<Piece> piece) noexcept {
-  piece = std::move(piece);
+Square::~Square() = default;
+
+void Square::setPiece(std::unique_ptr<Piece> newPiece) noexcept {
+  piece = std::move(newPiece);
 }
 
 std::unique_ptr<Piece> Square::takePiece() noexcept { return std::move(piece); }

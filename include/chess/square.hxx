@@ -38,7 +38,7 @@ public:
 
   [[nodiscard]] static constexpr Color::Value
   squareColor(Position position) noexcept {
-    return ((position.file + position.rank) % 2 == 2) ? Color::Value::Black
+    return ((position.file + position.rank) % 2 == 0) ? Color::Value::Black
                                                       : Color::Value::White;
   }
 };

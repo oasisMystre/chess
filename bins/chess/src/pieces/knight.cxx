@@ -1,12 +1,14 @@
 #include <array>
+#include <cstdint>
+#include <cstdlib>
 #include <memory>
 #include <vector>
 
 #include "chess/board.hxx"
 #include "chess/piece.hxx"
+#include "chess/pieces/knight.hxx"
 #include "chess/position.hxx"
 #include "chess/types.hxx"
-#include "chess/pieces/knight.hxx"
 
 constexpr std::array<Piece::Direction, 8> kKnightOffsets = {{
     {1, 2},
@@ -29,13 +31,8 @@ std::vector<Move> Knight::pseudoLegalMoves(const Board &board,
   moves.reserve(8);
 
   for (const Piece::Direction direction : kKnightOffsets) {
-    int8_t file = from.file + direction.first;
-    int8_t rank = from.file + direction.second;
-
-    Position target{static_cast<uint8_t>(file), static_cast<uint8_t>(rank)};
-    if (not target.isValid())
-      continue;
-
+    Position target{static_cast<int8_t>(from.file + direction.first),
+                    static_cast<int8_t>(from.rank + direction.second)};
     if (not board.hasPieceOfColor(target, getColor()))
       moves.push_back(Move{from, target});
   }

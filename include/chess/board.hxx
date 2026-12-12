@@ -35,8 +35,8 @@ public:
   Board(const Board &) = delete;
   Board &operator=(const Board &) = delete;
 
-  Board(const Board &&) = delete;
-  Board &operator=(const Board &&) = delete;
+  Board(Board &&) = delete;
+  Board &operator=(Board &&) = delete;
 
   void clear();
   void reset();
@@ -68,7 +68,7 @@ public:
   findKing(Color::Value color) const noexcept;
 
   bool applyMoveUnchecked(const Move &move, MoveEntry &record);
-  bool undoMoveUnchecked(MoveEntry &record);
+  void undoMoveUnchecked(MoveEntry &record);
 
   [[nodiscard]] std::string positionKey(Color::Value color) const;
   [[nodiscard]] bool isInsufficientMaterial() const;

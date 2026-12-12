@@ -1,8 +1,6 @@
 #include <algorithm>
-#include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -11,6 +9,8 @@
 #include "chess/piece.hxx"
 #include "chess/position.hxx"
 #include "chess/types.hxx"
+
+Game::Game() { reset(); }
 
 void Game::reset() noexcept {
   board.reset();
@@ -28,7 +28,7 @@ void Game::reset() noexcept {
 void Game::syncAfterManualSetup(Color::Value turn) noexcept {
   currentTurn = turn;
   halfMoveClock = 0;
-  fullMoveClock = 0;
+  fullMoveClock = 1;
 
   history.clear();
   positionCounts.clear();
@@ -51,7 +51,7 @@ bool Game::isMoveLegal(const Move &candidate) {
   board.undoMoveUnchecked(entry);
 
   return not leavesKingInCheck;
-};
+}
 
 std::vector<Move> Game::legalMovesFrom(Position from) {
   std::vector<Move> legalMoves;
@@ -81,8 +81,8 @@ std::vector<Move> Game::allLegalMoves() {
   if (isGameOver())
     return allMoves;
 
-  for (uint8_t file = 0; file < 8; ++file) {
-    for (uint8_t rank = 0; rank < 8; ++rank) {
+  for (int8_t file = 0; file < 8; ++file) {
+    for (int8_t rank = 0; rank < 8; ++rank) {
       Position position(file, rank);
       const Piece *piece = board.pieceAt(position);
       if (piece != nullptr && piece->getColor() == currentTurn) {
@@ -103,19 +103,18 @@ bool Game::isPromotionMove(Position from, Position to) {
 }
 
 bool Game::makeMove(Position from, Position to,
-                    std::optional<PieceType> promition) {
+                    std::optional<PieceType> promotion) {
   const std::vector<Move> moves = legalMovesFrom(from);
   for (const Move &move : moves) {
     if (move.to != to)
       continue;
 
     if (move.flag == MoveFlag::Promotion) {
-      const PieceType desired = promition.value_or(PieceType::Queen);
-
+      const PieceType desired = promotion.value_or(PieceType::Queen);
       if (move.promotion == desired)
         return makeMove(move);
-      else if (not promition.has_value())
-        return makeMove(move);
+    } else if (not promotion.has_value()) {
+      return makeMove(move);
     }
   }
 
@@ -235,13 +234,13 @@ std::vector<PieceType> Game::capturedPieces(Color::Value color) const noexcept {
   std::vector<PieceType> result;
   for (const MoveEntry &entry : history) {
     if (entry.capturedPiece != nullptr &&
-        entry.capturedPiece->getColor() != color)
+        entry.capturedPiece->getColor() == color)
       result.push_back(entry.capturedPiece->getType());
   }
 
   std::sort(result.begin(), result.end(),
             [](const PieceType &a, const PieceType &b) {
-              return static_cast<uint8_t>(a) + static_cast<uint8_t>(b);
+              return static_cast<uint8_t>(a) > static_cast<uint8_t>(b);
             });
 
   return result;
@@ -250,8 +249,8 @@ std::vector<PieceType> Game::capturedPieces(Color::Value color) const noexcept {
 int Game::materialAdvantage(Color::Value perspective) const noexcept {
   int score = 0;
 
-  for (uint8_t file = 0; file < 8; ++file) {
-    for (uint8_t rank = 0; rank < 8; ++rank) {
+  for (int8_t file = 0; file < 8; ++file) {
+    for (int8_t rank = 0; rank < 8; ++rank) {
       const Piece *piece = board.pieceAt(Position(file, rank));
       if (piece == nullptr)
         continue;
@@ -265,5 +264,22 @@ int Game::materialAdvantage(Color::Value perspective) const noexcept {
 }
 
 std::string Game::statusText() const {
-  throw std::logic_error("Game::statusText() is not implemented");
-};
+  switch (status) {
+  case GameStatus::Value::Playing:
+    return std::string(Color::name(currentTurn)) + " to move";
+  case GameStatus::Value::Check:
+    return std::string(Color::name(currentTurn)) + " is in check!";
+  case GameStatus::Value::Checkmate:
+    return std::string("Checkmate! ") +
+           Color::name(Color::opposite(currentTurn)) + " wins!";
+  case GameStatus::Value::Stalemate:
+    return "Draw by stalemate";
+  case GameStatus::Value::DrawInsufficientMaterial:
+    return "Draw by insufficient material";
+  case GameStatus::Value::DrawFiftyMoveRule:
+    return "Draw by 50-move rule";
+  case GameStatus::Value::DrawThreefoldRepetition:
+    return "Draw by threefold repetition";
+  }
+  return "";
+}

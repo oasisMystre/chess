@@ -1,6 +1,6 @@
 #include <array>
-#include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -11,7 +11,7 @@
 #include "chess/position.hxx"
 #include "chess/types.hxx"
 
-constexpr std::array<Piece::Direction, 8> kKingOffets = {
+constexpr std::array<Piece::Direction, 8> kKingOffsets = {
     {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}}};
 
 std::unique_ptr<Piece> King::clone() const {
@@ -23,23 +23,15 @@ std::vector<Move> King::pseudoLegalMoves(const Board &board,
   std::vector<Move> moves;
   moves.reserve(10);
 
-  for (const Piece::Direction direction : kKingOffets) {
-    int8_t file = from.file + direction.first;
-    int8_t rank = from.file + direction.second;
+  for (const Piece::Direction direction : kKingOffsets) {
 
-    Position target{
-        static_cast<uint8_t>(file),
-        static_cast<uint8_t>(rank),
-    };
-
-    if (not target.isValid())
-      continue;
-
+    Position target{static_cast<int8_t>(from.file + direction.first),
+                    static_cast<int8_t>(from.rank + direction.second)};
     if (not board.hasPieceOfColor(target, getColor()))
       moves.push_back(Move{from, target});
   }
 
-  const uint8_t homeRank = (getColor() == Color::Value::White ? 0 : 7);
+  const int8_t homeRank = (getColor() == Color::Value::White ? 0 : 7);
   const Color::Value enemy = Color::opposite(getColor());
 
   if (not hasMoved() && from.file == 4 && from.rank == homeRank &&
@@ -51,12 +43,12 @@ std::vector<Move> King::pseudoLegalMoves(const Board &board,
         not kingSideRook->hasMoved() && board.isEmpty(Position{5, homeRank}) &&
         board.isEmpty(Position{6, homeRank}) &&
         not board.isSquareAttacked(Position{5, homeRank}, enemy) &&
-        not board.isSquareAttacked(Position{6, homeRank}, getColor())) {
+        not board.isSquareAttacked(Position{6, homeRank}, enemy)) {
       moves.push_back(Move{from, Position{6, homeRank},
                            MoveFlag::CastleKingSide, std::nullopt});
     }
 
-    const Piece *queenSideRook = board.pieceAt(Position{7, homeRank});
+    const Piece *queenSideRook = board.pieceAt(Position{0, homeRank});
     if (queenSideRook != nullptr &&
         queenSideRook->getType() == PieceType::Rook &&
         queenSideRook->getColor() == getColor() &&
@@ -64,7 +56,7 @@ std::vector<Move> King::pseudoLegalMoves(const Board &board,
         board.isEmpty(Position{2, homeRank}) &&
         board.isEmpty(Position{3, homeRank}) &&
         not board.isSquareAttacked(Position{3, homeRank}, enemy) &&
-        not board.isSquareAttacked(Position{2, homeRank}, getColor())) {
+        not board.isSquareAttacked(Position{2, homeRank}, enemy)) {
       moves.push_back(Move{from, Position{2, homeRank},
                            MoveFlag::CastleQueenside, std::nullopt});
     }

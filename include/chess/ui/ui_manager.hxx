@@ -2,17 +2,7 @@
 
 #include "chess/sdl/manager.hxx"
 #include "chess/ui/draw_piece.hxx"
-
-struct Layout {
-  float boardX;
-  float boardY;
-  const float squareSize;
-  const float boardSize;
-
-  SDL_FRect buttonNewGame;
-  SDL_FRect buttonUndo;
-  SDL_FRect buttonFlip;
-};
+#include "chess/ui/layout.hxx"
 
 class UiManager : public RendererManager {
 private:

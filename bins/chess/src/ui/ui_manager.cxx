@@ -16,4 +16,4 @@ bool UiManager::draw() noexcept {
   return true;
 }
 
-void UiManager::handle_event(const SDL_Event &event) noexcept {}
+void UiManager::handle_event(const SDL_Event &event) noexcept { (void)event; }

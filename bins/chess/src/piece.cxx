@@ -1,6 +1,6 @@
 #include <cstdint>
 #include <memory>
-#include <utility>
+#include <stdexcept>
 
 #include "chess/board.hxx"
 #include "chess/piece.hxx"
@@ -14,18 +14,18 @@
 #include "chess/types.hxx"
 
 Piece::Piece(Color::Value color, PieceType type) noexcept
-    : color(color), type(type) {}
+    : type(type), color(color) {}
 
 void Piece::collectSlidingMoves(const Board &board, Position from,
                                 Color::Value ownColor,
                                 std::span<const Direction> directions,
                                 std::vector<Move> &moves) {
-  for (const std::pair<int8_t, int8_t> direction : directions) {
-    int8_t file = from.file + direction.first;
-    int8_t rank = from.rank + direction.second;
+  for (const Direction &direction : directions) {
+    int file = static_cast<int>(from.file) + direction.first;
+    int rank = static_cast<int>(from.rank) + direction.second;
 
     while (file >= 0 && file < 8 && rank >= 0 && rank < 8) {
-      Position target(file, rank);
+      Position target(static_cast<int8_t>(file), static_cast<int8_t>(rank));
       const Piece *occupant = board.pieceAt(target);
       if (occupant == nullptr)
         moves.push_back(Move{from, target});
@@ -36,28 +36,28 @@ void Piece::collectSlidingMoves(const Board &board, Position from,
         break;
       }
 
-      file += static_cast<uint8_t>(direction.first);
-      rank += static_cast<uint8_t>(direction.second);
+      file += direction.first;
+      rank += direction.second;
     }
   }
 }
 
 bool Piece::isSlidingAttack(const Board &board, Position from, Position target,
                             std::span<const Direction> directions) {
-  for (const std::pair<int8_t, int8_t> direction : directions) {
-    int8_t file = from.file + direction.first;
-    int8_t rank = from.rank + direction.second;
+  for (const Direction &direction : directions) {
+    int file = static_cast<int>(from.file) + direction.first;
+    int rank = static_cast<int>(from.rank) + direction.second;
 
     while (file >= 0 && file < 8 && rank >= 0 && rank < 8) {
-      Position current(file, rank);
+      Position current(static_cast<int8_t>(file), static_cast<int8_t>(rank));
       if (current == target)
         return true;
 
       if (!board.isEmpty(current))
         break;
 
-      file += static_cast<uint8_t>(direction.first);
-      rank += static_cast<uint8_t>(direction.second);
+      file += direction.first;
+      rank += direction.second;
     }
   }
 
@@ -79,4 +79,6 @@ std::unique_ptr<Piece> Piece::create(PieceType type, Color::Value color) {
   case PieceType::King:
     return std::make_unique<King>(color);
   }
+
+  throw std::invalid_argument("Invalid PieceType");
 }
