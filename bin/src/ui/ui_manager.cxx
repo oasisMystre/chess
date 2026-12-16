@@ -16,4 +16,6 @@ bool UiManager::draw() noexcept {
   return true;
 }
 
-void UiManager::handle_event(const SDL_Event &event) noexcept { (void)event; }
+void UiManager::handle_event(const SDL_Event &event) noexcept { 
+   if(event.type == SDL_EVENT_MOUSE_BUTTON_DOWN){}
+}
